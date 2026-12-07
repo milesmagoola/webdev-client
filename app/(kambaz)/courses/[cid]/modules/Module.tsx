@@ -5,7 +5,15 @@ import {
   type CourseModule,
 } from "../../../store/modulesStore";
 
-export default function Module({ module }: { module: CourseModule }) {
+export default function Module({
+  module,
+  onRemoveModule,
+  onUpdateModule,
+}: {
+  module: CourseModule;
+  onRemoveModule: (moduleId: string) => void;
+  onUpdateModule: (module: CourseModule) => void;
+}) {
   const updateModule = useModulesStore((state) => state.updateModule);
   return (
     <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0 text-xl">
@@ -20,7 +28,7 @@ export default function Module({ module }: { module: CourseModule }) {
               }
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
-                  updateModule({ ...module, editing: false });
+                  onUpdateModule({ ...module, editing: false });
                 }
               }}
             />
@@ -29,7 +37,10 @@ export default function Module({ module }: { module: CourseModule }) {
           )}
         </span>
         <span className="ms-2 flex items-center gap-2">
-          <ModuleControlButtons moduleId={module._id} />
+          <ModuleControlButtons
+            moduleId={module._id}
+            onRemoveModule={onRemoveModule}
+          />
         </span>
       </div>
       <ul className="wd-lessons m-0 list-none p-0">
