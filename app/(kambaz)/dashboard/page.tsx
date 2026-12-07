@@ -75,9 +75,7 @@ export default function Dashboard() {
         className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         rows={3}
         value={course.description}
-        onChange={(e) =>
-          setCourse({ ...course, description: e.target.value })
-        }
+        onChange={(e) => setCourse({ ...course, description: e.target.value })}
         id="wd-course-description"
       />
       <hr />

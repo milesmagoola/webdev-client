@@ -1,21 +1,84 @@
-import Link from "next/link";
-import * as db from "../../../../database";
+"use client";
 
-export default async function AssignmentEditor({
-  params,
-}: {
-  params: Promise<{ cid: string; aid: string }>;
-}) {
-  const { cid, aid } = await params;
-  const assignment = db.assignments.find((a) => a._id === aid);
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import * as client from "../../../client";
+
+type Form = {
+  _id?: string;
+  title: string;
+  description: string;
+  points: number;
+  due: string;
+  availableFrom: string;
+  availableUntil: string;
+};
+
+const empty: Form = {
+  title: "",
+  description: "",
+  points: 100,
+  due: "",
+  availableFrom: "",
+  availableUntil: "",
+};
+const day = (d?: string) => (d ? d.slice(0, 10) : "");
+
+export default function AssignmentEditor() {
+  const { cid, aid } = useParams<{ cid: string; aid: string }>();
+  const router = useRouter();
+  const isNew = aid === "new";
+  const [form, setForm] = useState<Form>(empty);
+
+  useEffect(() => {
+    if (isNew) return;
+    (async () => {
+      const list: Form[] = await client.findAssignmentsForCourse(cid);
+      const found = list.find((a) => a._id === aid);
+      if (found) {
+        setForm({
+          ...found,
+          due: day(found.due),
+          availableFrom: day(found.availableFrom),
+          availableUntil: day(found.availableUntil),
+        });
+      }
+    })();
+  }, [cid, aid, isNew]);
+
+  const set = <K extends keyof Form>(key: K, value: Form[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const onSave = async () => {
+    const payload = {
+      ...form,
+      due: form.due || undefined,
+      availableFrom: form.availableFrom || undefined,
+      availableUntil: form.availableUntil || undefined,
+    };
+    if (isNew) {
+      await client.createAssignmentForCourse(cid, payload);
+    } else {
+      await client.updateAssignment({ ...payload, _id: aid });
+    }
+    router.push(`/courses/${cid}/assignments`);
+  };
+
   return (
     <div id="wd-assignments-editor">
       <label htmlFor="wd-name">Assignment Name</label>
-      <input id="wd-name" defaultValue={assignment?.title ?? ""} /> <br />
+      <input
+        id="wd-name"
+        value={form.title}
+        onChange={(e) => set("title", e.target.value)}
+      />{" "}
+      <br />
       <br />
       <textarea
         id="wd-description"
-        defaultValue={assignment?.description ?? ""}
+        value={form.description}
+        onChange={(e) => set("description", e.target.value)}
         rows={8}
         className="w-full"
       />{" "}
@@ -27,7 +90,12 @@ export default async function AssignmentEditor({
               <label htmlFor="wd-points">Points</label>
             </td>
             <td>
-              <input id="wd-points" defaultValue={assignment?.points ?? 100} />
+              <input
+                id="wd-points"
+                type="number"
+                value={form.points}
+                onChange={(e) => set("points", Number(e.target.value))}
+              />
             </td>
           </tr>
           <tr>
@@ -38,7 +106,8 @@ export default async function AssignmentEditor({
               <input
                 type="date"
                 id="wd-due-date"
-                defaultValue={assignment?.due}
+                value={form.due}
+                onChange={(e) => set("due", e.target.value)}
               />
             </td>
           </tr>
@@ -50,7 +119,21 @@ export default async function AssignmentEditor({
               <input
                 type="date"
                 id="wd-available-from"
-                defaultValue={assignment?.available}
+                value={form.availableFrom}
+                onChange={(e) => set("availableFrom", e.target.value)}
+              />
+            </td>
+          </tr>
+          <tr>
+            <td align="right" valign="top">
+              <label htmlFor="wd-available-until">Until</label>
+            </td>
+            <td>
+              <input
+                type="date"
+                id="wd-available-until"
+                value={form.availableUntil}
+                onChange={(e) => set("availableUntil", e.target.value)}
               />
             </td>
           </tr>
@@ -60,9 +143,9 @@ export default async function AssignmentEditor({
       <Link href={`/courses/${cid}/assignments`} id="wd-cancel">
         Cancel
       </Link>{" "}
-      <Link href={`/courses/${cid}/assignments`} id="wd-save">
+      <button type="button" id="wd-save" onClick={onSave}>
         Save
-      </Link>
+      </button>
     </div>
   );
 }
